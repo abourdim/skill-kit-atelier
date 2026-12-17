@@ -11,7 +11,14 @@ Every Markdown file starts the same way (md2html turns these lines into the page
 ```
 
 The text before " — " becomes the project name in the header: keep the same project title in all documents
-of one language (translated in EN/AR). Then a line with the project repo link and, when the project is not
+of one language (translated in EN/AR). Every .md also ends with the footer line, in every language
+(the .md is read on GitHub too, where md2html's footer doesn't exist):
+
+```
+---
+
+*<Project title> · powered by [workshop-diy.org](https://workshop-diy.org)*
+``` Then a line with the project repo link and, when the project is not
 proven on real hardware, a short blockquote saying what is and isn't done.
 
 Reference: `~/Desktop/00_khedma/teasers/quadruped-robot/fr/` — open the matching file and match its depth.
@@ -58,6 +65,41 @@ yellow highlights, branded header with the FR/EN/عربي switcher): one card pe
 instant feedback, a "mission done" button per mission saving badges in `localStorage`, the 3D viewer embedded
 if the project has one, print styles. Put `<meta name="generator" content="handmade">` in its head so md2html
 leaves it alone. Start from `quadruped-robot/fr/atelier.html` and replace the content.
+
+### Building the handmade pages (atelier.html, guide-animateur.html)
+
+These two pages are the biggest job of a kit: about 1 000 lines each of project-specific SVG and JS. Rules that made
+them workable:
+- **All visible strings in one object** at the top of the script (`L` / `QUIZ` in the booklet, `T` in the guide),
+  never inside SVG-building code. Translating is then: copy the page, translate that object and the static HTML
+  text, change the few per-language settings. Give EN and AR each to a subagent with the checklist below.
+- One function per diagram, drawing from the facts in one place (angles, voltages, timings), so a corrected fact is
+  corrected everywhere. Write those facts down from the repo before drawing; translators catch wrong ones, keep
+  them consistent with the .md and the videos.
+- Check every diagram on a screenshot (`pagecheck.mjs --tiles`): labels clipped at the SVG edge, overlapping
+  labels and wrong-way rotations are the usual faults. Animated values (cursor, timeline) should clamp the frame
+  time (`dt = clamp((now - last) / 1000, 0, .05)`) so the first frame or a background tab can't jump.
+
+Translator checklist (EN / AR copy of a handmade page):
+- `<html lang dir>` (`ar` + `dir="rtl"`), the title, the language switcher's current item;
+- number/date locale (`fr-FR`, `en-GB`, `ar-u-nu-latn` for Western digits in Arabic);
+- the `localStorage` key gets a language suffix (`<kit>-atelier-en-v1`), so badges don't mix between languages;
+- the embedded 3D viewer iframe gets `#embed&lang=en|ar`; links point to the same language's files (`x-en.html`);
+- Arabic: keep `svg{direction:ltr}` so coordinates don't mirror; wrap Arabic SVG text with RLE…PDF
+  (`\u202B…\u202C`) and Latin names/numbers inside it with an LRI…PDI helper, or the words come out reordered;
+  single letters used as diagram labels (C, M) stay Latin with an Arabic legend;
+- English: American spelling, "you", shorten labels that grow and check they still fit.
+
+### The project's 3D viewer in the kit
+
+Copy the project's web 3D viewer into `<slug>/robot_3d/` and patch it so the kit can embed it in three languages
+(reference: `hexapod-robot/robot_3d/index.html`, first lines of the script):
+- `#embed` hides the spec panel and lets the stage fill the frame
+  (`const HASH = new URLSearchParams(location.hash.slice(1).replace(/^embed/, 'embed=1'))`);
+- `#lang=en|ar` (or `#embed&lang=…`): an `I18N = {en: {...}, ar: {...}}` keyed by the French string, a `T()` lookup,
+  and a pass over the text nodes after the UI is built; French stays the default;
+- check label tags don't overlap in the default camera view (move a tag to the other side's part or raise it).
+Embed it with `<iframe src="../robot_3d/index.html#embed&lang=fr" loading="lazy">`.
 
 ## 4. `guide-animateur.md` — the facilitator guide (~500 lines)
 

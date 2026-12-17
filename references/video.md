@@ -49,8 +49,17 @@ Write one per video and language in `<slug>/coulisses/video_src/`, with the pict
 - Optional per shot: `highlight_at`, `caption_at` (seconds into the shot, to land a word on a beat), `title_size` (px).
 - Pictures: transparent PNG or SVG renders look best (drop shadow on grey). Good sources in a project repo:
   PCB renders (KiCad 3D viewer / `kicad-cli pcb render`), CAD renders, screenshots of the web UI, photos.
-  To get stills from a three.js / web 3D viewer, open it headless and screenshot it (or write a dedicated
-  capture page exposing `window.renderFrame(t)` and `window.ready`, as the quadruped did, and pass it to capture.mjs).
+  **Stills from the project's three.js viewer**: copy the viewer to `video_src/capture_robot.html` and turn it into a
+  capture page (reference: `hexapod-robot/coulisses/video_src/capture_robot.html`):
+  - renderer `new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true})`, and CSS
+    `html,body{background:transparent!important;overflow:hidden}` plus hiding every UI element (header, panels, tags,
+    hints) and making the stage fill the window (`position:fixed;inset:0`);
+  - a `POSES` table, one entry per still: animation time, exploded or not, camera position and target;
+  - `window.renderFrame = k => {...}` that sets pose `k`, disables damping, updates the controls and resolves after two
+    animation frames; `window.ready` = a promise that resolves once all parts are loaded.
+  Then `TRANSPARENT=1 node scripts/capture.mjs video_src/capture_robot.html video_src/img 1 1 0,1,2,3,4` writes
+  `t_0.00.png`… with a transparent background; crop/trim them (`ffmpeg ... -vf crop=...` or ImageMagick `-trim`).
+  Keep the capture page in `video_src/` so the stills can be redone.
 
 ## Voice lines
 
@@ -60,6 +69,8 @@ Write one per video and language in `<slug>/coulisses/video_src/`, with the pict
 - Piper misreads some French: check a doubtful word with `espeak-ng -v fr --ipa "mot"` and respell it for the
   voice only (make_video.py already turns "bientôt" into "bientot").
 - Arabic lines go to Microsoft (edge-tts): unvocalised text reads well with Hamed.
+- Arabic captions may mix Latin names and digits ("ESP32‑C3 · 6 مخارج سيرفو · بطارية LiPo 2S"): the template isolates
+  each Latin/digit run in a `<bdi>`, so the order stays right to left. Still check the caption on a frame.
 
 ## Render
 

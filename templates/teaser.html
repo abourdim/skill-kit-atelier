@@ -51,6 +51,8 @@ document.getElementById('ptitle').textContent = C.project;
 
 const CUTS = [0, 4.2, 8.2, 12.2, 16.2, 20];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// Arabic: isolate each Latin/digit run, else "ESP32‑C3 · 6 مخارج" becomes one left-to-right run (bidi rule W7)
+const bidi = h => C.lang === 'ar' ? h.replace(/(?<![&#\w])[A-Za-z0-9][A-Za-z0-9‑\-.:/+]*(?: [A-Za-z0-9][A-Za-z0-9‑\-.:/+]*)*/g, m => `<bdi dir="ltr">${m}</bdi>`) : h;
 const words = (s, cls = '') => String(s || '').split(/\s+/).filter(Boolean).map(w => `<span class="w ${cls}">${esc(w)}</span>`).join(' ');
 const stage = document.getElementById('stage');
 const shots = [...C.shots.slice(0, 4), Object.assign({end: true}, C.end)];
@@ -61,7 +63,7 @@ shots.forEach((s, i) => {
   const hi = s.highlight ? `<br><span class="w y">${esc(s.highlight)}</span>` : '';
   el.innerHTML = `<div class="title">${words(s.title)}${hi}</div>` +
     (s.end ? '<div class="bar"></div>' : '') +
-    (s.caption ? `<div class="cap"><span class="w${/^[\w.\-/:]+$/.test(s.caption) ? ' ltr' : ''}">${esc(s.caption)}</span></div>` : '') +
+    (s.caption ? `<div class="cap"><span class="w${/^[\w.\-/:]+$/.test(s.caption) ? ' ltr' : ''}">${bidi(esc(s.caption))}</span></div>` : '') +
     (s.image && !s.end ? `<div class="pic"><img src="${esc(s.image)}" alt=""></div>` : '');
   if (s.title_size) el.querySelector('.title').style.fontSize = s.title_size + 'px';
   stage.appendChild(el);

@@ -49,6 +49,8 @@ ou en langage courant : « Fais le kit atelier complet pour https://github.com/a
 | `scripts/make_video.py` | Une vidéo complète en 3 versions, à partir d'un petit fichier de réglages JSON |
 | `scripts/md2html.py` | Page HTML aux couleurs workshop-diy, avec sélecteur de langue FR / EN / عربي |
 | `scripts/music.py`, `scripts/mixvo.py`, `scripts/capture.mjs` | Musique douce, mixage voix + musique, rendu des images dans Chrome |
+| `scripts/checklinks.py` | Vérifie que chaque lien local des pages .html et .md mène à un fichier |
+| `scripts/pagecheck.mjs` | Ouvre chaque page dans Chrome sans écran, signale les erreurs de console, captures d'écran par tranches |
 | `templates/teaser.html` | Le modèle de vidéo 1080×1920 |
 
 Police Hanken Grotesk : SIL Open Font License 1.1.

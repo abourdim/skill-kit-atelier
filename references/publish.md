@@ -35,6 +35,9 @@ GitHub Pages at `https://abourdim.github.io/workshop-diy-kits/`. A new kit is a 
 
 Use **Claude in Chrome** (the user's own Chrome, signed in); the app's built-in browser is not signed in to Facebook.
 Never type credentials; if signed out, ask the user to sign in.
+First call `list_connected_browsers`: an empty list means the extension isn't connected to this app (it can take
+several tries: the user opens the extension's side panel, checks it is signed in to the same Claude account and
+organization as the app, or restarts Chrome). Say so and wait; don't switch to another browser for Facebook.
 
 **Where**: the Facebook page, profile and groups are in `references/facebook-local.md`. That file stays on
 this machine (it is git-ignored, the repo only has `facebook-local.example.md`); if it is missing, ask the user
@@ -65,7 +68,14 @@ when there is no date, "powered by workshop-diy.org", hashtags (#workshopdiy, th
   « Merci pour votre publication. Elle a été envoyée aux admins… » (pending approval) — report which.
 - The share counter on the reel goes up by one per successful share: use it to verify each one, and to check
   state after a lost connection before retrying (never share twice into the same group).
-- Doing 20-odd shares by clicking is slow; a small `javascript_tool` helper that opens the sheet, picks the group by
-  name/id, clicks « Publier » and returns the new counter works well. Run one or three groups per call: a call
-  longer than ~45 s times out (the script keeps running in the page — check the counter, don't rerun).
+- Doing 20-odd shares by clicking is slow; a small `javascript_tool` helper works well: open the sheet
+  (`[aria-label^="Partager, "]`), « Partager dans un groupe », scroll the list to the end, find the group's
+  `a[href*="/groups/<id>"]`, click the `role=button` row that contains that link (the row text is
+  "<name>Groupe (Public|Privé)"), wait ~3.5 s, click the visible `[aria-label="Publier"]`, wait ~6 s, return the
+  counter and whether the toast says "admins". One share takes ~20 s.
+- Don't await the whole list in one call: tool calls drop after ~45 s (even a single share can). Store the helper on
+  `window`, start the loop without awaiting it, push each result to `window.__res`, and poll `window.__res` /
+  `window.__done` every ~30–40 s. A dropped call doesn't stop the page script: read the state, never rerun blindly.
+- Right after `navigate`, the reel page may not be built yet (the share button is null): wait or check before
+  starting; helpers on `window` are lost on every navigation, so define them again on each reel.
 - When done, switch back to the page so Chrome is left as it was, and close the tabs you opened.

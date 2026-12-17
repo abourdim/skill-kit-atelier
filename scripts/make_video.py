@@ -136,7 +136,36 @@ def mix(music, cfg, vo, out):
     print('  ' + r.stdout.strip().replace('\n', '\n  '))
 
 
+def check():
+    """--check: say up front which tools, voices and modules are found, before a 5-minute render fails."""
+    ok = True
+    def line(label, found, hint=''):
+        nonlocal ok
+        ok &= bool(found)
+        print(f"{'✓' if found else '✗'} {label}: {found or 'NOT FOUND ' + hint}")
+    chrome = os.environ.get('CHROME') or next((p for p in ['/usr/bin/google-chrome', '/usr/bin/chromium', '/snap/bin/chromium',
+             '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'] if pathlib.Path(p).exists()), None)
+    line('chrome', chrome, '(set CHROME=)')
+    line('node', shutil.which('node'), '(Node 22+)')
+    line('ffmpeg', shutil.which('ffmpeg'))
+    line('piper', tool('piper', 'PIPER'), '(pip install piper-tts, or set PIPER= to the binary, e.g. in a venv)')
+    line('edge-tts', tool('edge-tts', 'EDGE_TTS'), '(pip install edge-tts, or set EDGE_TTS=)')
+    for v in PIPER_VOICES.values():
+        dirs = [os.environ.get('PIPER_MODELS'), pathlib.Path.home() / '.local/share/piper-voices',
+                pathlib.Path.home() / 'Desktop/00_khedma/teasers/tools/voix-piper']
+        line(v, next((str(pathlib.Path(d) / f'{v}.onnx') for d in dirs if d and (pathlib.Path(d) / f'{v}.onnx').exists()), None),
+             '(set PIPER_MODELS= to the folder holding it)')
+    for m in ('numpy', 'scipy'):
+        try:
+            __import__(m); line(m, 'ok')
+        except ImportError:
+            line(m, None, '(pip install ' + m + ')')
+    sys.exit(0 if ok else 1)
+
+
 def main():
+    if '--check' in sys.argv:
+        check()
     ap = argparse.ArgumentParser()
     ap.add_argument('config'); ap.add_argument('out_dir')
     ap.add_argument('--fps', type=int, default=30)

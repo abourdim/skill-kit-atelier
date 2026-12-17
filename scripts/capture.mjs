@@ -1,5 +1,8 @@
 // Render capture.html frame by frame through Chrome DevTools Protocol.
 // usage: node capture.mjs <page.html> <outdir> <fps> <seconds> [onlyTimes,comma-separated]
+// TRANSPARENT=1 keeps the alpha channel (PNG with transparent background): use it to make stills of a 3D viewer
+//   for the videos; the page must also paint no background (html, body and the canvas container: background:transparent,
+//   three.js renderer created with alpha: true).
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,6 +38,7 @@ await send('Page.enable'); await send('Runtime.enable');
 const logs = [];
 ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.method === 'Runtime.consoleAPICalled' || m.method === 'Runtime.exceptionThrown') logs.push(JSON.stringify(m.params).slice(0, 400)); });
 await send('Emulation.setDeviceMetricsOverride', { width: 1080, height: 1920, deviceScaleFactor: 1, mobile: false });
+if (process.env.TRANSPARENT) await send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
 await send('Page.navigate', { url: 'file://' + resolve(page) });
 for (let i = 0; i < 200; i++) { if (await evalJS('typeof window.ready')  === 'object') break; await sleep(100); }
 try { await evalJS('window.ready'); } catch (e) { console.error('ready failed', e.message, logs); }
