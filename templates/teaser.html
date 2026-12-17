@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>teaser</title>
+<link href="fonts.css" rel="stylesheet">
+<style>
+/* 1080×1920, 20 s, 5 shots cut at 0 / 4.2 / 8.2 / 12.2 / 16.2 s (the music's downbeats).
+   Light grey background, dark text, key words highlighted in yellow, workshop-diy header on every frame. */
+:root{--bg:#ececec;--ink:#17181a;--soft:#55565a;--acc:#ffd400}
+*{box-sizing:border-box}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+body{font-family:"Hanken Grotesk",system-ui,sans-serif;color:var(--ink)}
+.layer{position:absolute;inset:0;opacity:0}
+.title{position:absolute;left:84px;right:84px;top:430px;font-weight:700;font-size:96px;line-height:1.04;letter-spacing:-.02em}
+.title .y{background:linear-gradient(transparent 58%,var(--acc) 58%,var(--acc) 92%,transparent 92%)}
+.cap{position:absolute;left:84px;right:84px;top:700px;font-weight:500;font-size:40px;line-height:1.25;color:var(--soft)}
+.w{display:inline-block;opacity:0;transform:translateY(24px)}
+.pic{position:absolute;left:70px;right:70px;top:820px;bottom:110px;display:flex;align-items:center;justify-content:center}
+.pic img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 24px 40px #0003);transform-origin:50% 50%}
+#end .title{top:680px;font-size:120px}
+#end .bar{position:absolute;left:84px;top:940px;height:8px;width:0;background:var(--acc);border-radius:4px}
+#end .cap{top:1000px;font-size:42px}
+#endlogo{position:absolute;left:50%;top:1330px;width:440px;margin-left:-220px;opacity:0}
+#fade{position:absolute;inset:0;background:var(--bg);opacity:0}
+#brand{position:absolute;left:84px;right:84px;top:150px;display:flex;align-items:center;gap:26px;z-index:5}
+#brand img{height:112px;width:auto;flex:none}
+#brand .sep{width:3px;height:92px;background:#00000026;flex:none}
+#brand .pt{font-weight:700;font-size:50px;line-height:1.05;letter-spacing:-.01em}
+#brand .pb{font-weight:500;font-size:30px;line-height:1.3;color:var(--soft);margin-top:4px;direction:ltr}
+#brand .pb b{color:var(--ink);font-weight:700;border-bottom:4px solid var(--acc)}
+/* Arabic: right to left, Kufi font, a little smaller and taller lines */
+html[dir=rtl] body,html[dir=rtl] .title,html[dir=rtl] .cap,html[dir=rtl] #brand .pt{font-family:"Noto Kufi Arabic","Noto Sans Arabic",sans-serif;letter-spacing:0}
+html[dir=rtl] .title{line-height:1.32;font-size:82px}
+html[dir=rtl] #end .title{font-size:100px}
+html[dir=rtl] #end .bar{left:auto;right:84px}
+.ltr{direction:ltr;unicode-bidi:isolate}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<img id="endlogo" src="logo_wdiy.svg" alt="">
+<div id="fade"></div>
+<div id="brand"><img src="logo_wdiy.svg" alt=""><div class="sep"></div><div><div class="pt" id="ptitle"></div><div class="pb">powered by <b>workshop-diy.org</b></div></div></div>
+<script>
+window.TEASER = /*CONFIG*/null/*END*/;
+const C = window.TEASER;
+document.documentElement.lang = C.lang;
+if (C.lang === 'ar') document.documentElement.dir = 'rtl';
+document.getElementById('ptitle').textContent = C.project;
+
+const CUTS = [0, 4.2, 8.2, 12.2, 16.2, 20];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const words = (s, cls = '') => String(s || '').split(/\s+/).filter(Boolean).map(w => `<span class="w ${cls}">${esc(w)}</span>`).join(' ');
+const stage = document.getElementById('stage');
+const shots = [...C.shots.slice(0, 4), Object.assign({end: true}, C.end)];
+shots.forEach((s, i) => {
+  const el = document.createElement('div');
+  el.className = 'layer'; el.id = s.end ? 'end' : 's' + i;
+  // the highlight is one block so the yellow band runs under the whole phrase
+  const hi = s.highlight ? `<br><span class="w y">${esc(s.highlight)}</span>` : '';
+  el.innerHTML = `<div class="title">${words(s.title)}${hi}</div>` +
+    (s.end ? '<div class="bar"></div>' : '') +
+    (s.caption ? `<div class="cap"><span class="w${/^[\w.\-/:]+$/.test(s.caption) ? ' ltr' : ''}">${esc(s.caption)}</span></div>` : '') +
+    (s.image && !s.end ? `<div class="pic"><img src="${esc(s.image)}" alt=""></div>` : '');
+  if (s.title_size) el.querySelector('.title').style.fontSize = s.title_size + 'px';
+  stage.appendChild(el);
+});
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const outC = x => 1 - Math.pow(1 - clamp(x), 3);
+const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const lerp = (a, b, u) => a + (b - a) * u;
+function reveal(el, at, t) {
+  const u = outC((t - at) / 0.45);
+  el.style.opacity = u; el.style.transform = `translateY(${(1 - u) * 24}px)`;
+}
+
+window.renderFrame = function (t) {
+  // dip to the background colour around each cut, fade in at the start and out at the end
+  let f = Math.max(1 - t / 0.3, clamp((t - 19.6) / 0.4));
+  CUTS.slice(1, 5).forEach(c => { f = Math.max(f, 1 - Math.abs(t - c) / 0.18); });
+  document.getElementById('fade').style.opacity = clamp(f);
+  document.getElementById('brand').style.opacity = clamp(1 - Math.max(1 - t / 0.3, clamp((t - 19.6) / 0.4)));
+  let k = 4;
+  for (let i = 0; i < 5; i++) if (t < CUTS[i + 1]) { k = i; break; }
+  stage.querySelectorAll('.layer').forEach((el, i) => el.style.opacity = i === k ? 1 : 0);
+  const s = shots[k], el = stage.children[k], t0 = CUTS[k], u = (t - t0) / (CUTS[k + 1] - t0);
+  const step = s.end ? 0.8 : 0.22;
+  const tw = [...el.querySelectorAll('.title .w:not(.y)')];
+  tw.forEach((w, i) => reveal(w, t0 + 0.3 + i * step, t));
+  const y = el.querySelector('.title .y');
+  if (y) reveal(y, t0 + (s.highlight_at ?? (0.5 + tw.length * step)), t);
+  const cap = el.querySelector('.cap .w');
+  if (cap) reveal(cap, t0 + (s.caption_at ?? (s.end ? 1.8 : 1.4 + tw.length * step)), t);
+  const img = el.querySelector('.pic img');
+  if (img) {
+    const m = s.motion || 'zoom';
+    if (m === 'zoom') img.style.transform = `scale(${lerp(1.0, 1.12, u)})`;
+    else if (m === 'pan') img.style.transform = `scale(1.08) translateX(${lerp(36, -36, u)}px)`;
+    else if (m === 'rise') { const r = outC((t - t0) / 0.6); img.style.transform = `translateY(${(1 - r) * 520}px) scale(${lerp(1, 1.05, u)})`; }
+    else if (m === 'spin') img.style.transform = `rotate(${lerp(-4, 4, ease(u))}deg) scale(${lerp(1, 1.08, u)})`;
+    else img.style.transform = 'none';
+  }
+  const lg = document.getElementById('endlogo');
+  if (s.end) {
+    el.querySelector('.bar').style.width = (outC((t - 17.6) / 0.6) * 220) + 'px';
+    const lu = outC((t - 18.3) / 0.6);
+    lg.style.opacity = lu; lg.style.transform = `scale(${lerp(0.92, 1, lu)})`;
+  } else lg.style.opacity = 0;
+  return true;
+};
+window.ready = Promise.all([document.fonts.ready,
+  ...[...document.images].map(i => new Promise(r => { i.complete ? r() : (i.onload = i.onerror = r); }))]).then(() => true);
+</script>
+</body>
+</html>

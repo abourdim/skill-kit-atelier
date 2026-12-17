@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+_work_*/
+*.skill
+.DS_Store
+references/facebook-local.md
