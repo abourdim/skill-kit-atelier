@@ -25,6 +25,7 @@ depth or layout, open the matching file there and match it.
   something works if it hasn't run on real hardware. Turn it into a hook instead ("first steps coming soon",
   "tu fais partie des premiers testeurs").
 - **Voices: male only.** FR Piper `fr_FR-tom-medium`, EN Piper `en_US-ryan-medium`, AR Microsoft `ar-SA-HamedNeural`.
+  **Arabic videos: use the [`arabic-teaser`](https://github.com/abourdim/arabic-teaser) skill** (same teaser json): its voice reads all the text and the captions follow it.
 - **Music: the soft style** (`music.py doux`): warm pads, electric piano, kalimba, finger bass, shaker. No
   crackles, the bass must be audible. Don't swap in another style unless asked.
 - **Status every ~33 s** during long work (rendering, publishing): one short line on what is happening.

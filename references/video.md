@@ -68,7 +68,8 @@ Write one per video and language in `<slug>/coulisses/video_src/`, with the pict
 - Write numbers as words for the voice ("douze ans"), and don't read URLs aloud (they're on screen).
 - Piper misreads some French: check a doubtful word with `espeak-ng -v fr --ipa "mot"` and respell it for the
   voice only (make_video.py already turns "bientôt" into "bientot").
-- Arabic lines go to Microsoft (edge-tts): unvocalised text reads well with Hamed.
+- **Arabic: use the `arabic-teaser` skill instead of make_video.py** (same json, same three files): the user approved its livelier result.
+  Arabic lines go to Microsoft (edge-tts): unvocalised text reads well with Hamed.
 - Arabic captions may mix Latin names and digits ("ESP32‑C3 · 6 مخارج سيرفو · بطارية LiPo 2S"): the template isolates
   each Latin/digit run in a `<bdi>`, so the order stays right to left. Still check the caption on a frame.
 
